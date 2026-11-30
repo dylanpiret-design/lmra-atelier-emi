@@ -14,7 +14,7 @@ st.set_page_config(
 )
 
 CODE_PIN_PROF = "1234"  # <-- Modifiez votre code secret professeur ici
-SPREADSHEET_ID = "17rnEFtNb-pNBKNJL7ffLsh8Yk-OQrYwXEEQ-L_bNt74 # <-- ID du Sheet dédié
+SPREADSHEET_ID = "17rnEFtNb-pNBKNJL7ffLsh8Yk-OQrYwXEEQ-L_bNt74"  # <-- ID du Sheet dédié
 SHEET_URL = f"https://docs.google.com/spreadsheets/d/{SPREADSHEET_ID}/edit"
 
 COLONNES_ENTRAINEMENT = [

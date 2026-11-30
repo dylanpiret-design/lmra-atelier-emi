@@ -311,7 +311,11 @@ def generer_pdf_regles_or(email_eleve, classe, score, ordre_propose):
         est_ok = (prop == regle["titre"])
         statut_txt = "OK" if est_ok else f"Erreur (Propose : {prop})"
 
-        pdf.set_fill_color(232, 245, 233) if est_ok else pdf.set_fill_color(255, 235, 238)
+        if est_ok:
+            pdf.set_fill_color(232, 245, 233)
+        else:
+            pdf.set_fill_color(255, 235, 238)
+
         pdf.set_text_color(20, 20, 20)
         pdf.set_font("Helvetica", "B", 9)
         pdf.cell(0, 6, nettoyer_pdf(f"Etape {regle['num']} : {regle['titre']}  [{statut_txt}]"), border=1, ln=True, fill=True)

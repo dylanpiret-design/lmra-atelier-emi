@@ -14,7 +14,7 @@ st.set_page_config(
 )
 
 CODE_PIN_PROF = "1234"  # <-- Modifiez votre code secret professeur ici
-SPREADSHEET_ID = "17rnEFtNb-pNBKNJL7ffLsh8Yk-OQrYwXEEQ-L_bNt74"  # <-- ID du Sheet dédié
+SPREADSHEET_ID = "17rnEFtNb-pNBKNJL7ffLsh8Yk-OQrYwXEEQ-L_bNt74"
 SHEET_URL = f"https://docs.google.com/spreadsheets/d/{SPREADSHEET_ID}/edit"
 
 COLONNES_ENTRAINEMENT = [
@@ -177,7 +177,7 @@ def charger_exercices_cache():
 
 
 def charger_exercices():
-    if "gsheets" in st.secrets and "COLLEZ_ICI" not in SPREADSHEET_ID:
+    if "gsheets" in st.secrets:
         try:
             return charger_exercices_cache(), True
         except Exception as e:
@@ -247,7 +247,7 @@ if menu == "📝 Réaliser une LMRA (Élève)":
         c1, c2, c3 = st.columns([2, 1, 2])
         email_eleve = c1.text_input("E-mail Chromebook (prenom.nom@...)", placeholder="martin.dupont@ecole.be")
         classe = c2.selectbox("Classe", ["6TQ", "5TQ", "4TQ", "3TQ"])
-    poste_exercice = c3.selectbox(
+        poste_exercice = c3.selectbox(
             "Poste / Situation de travail",
             [
                 "Exercice LMRA",

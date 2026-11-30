@@ -187,7 +187,7 @@ REGLES_OR_VOLTA = [
 MAP_REGLES_PAR_TITRE = {r["titre"]: r for r in REGLES_OR_VOLTA}
 
 # ==============================================================================
-# UTILITAIRES : IDENTITÉ & EXPORTS PDF
+# UTILITAIRES : IDENTITÉ, AFFICHAGE DÉTAILLÉ LMRA & EXPORTS PDF
 # ==============================================================================
 def extraire_identite_email(email):
     if not email or "@" not in email:
@@ -199,6 +199,27 @@ def extraire_identite_email(email):
         nom = " ".join(morceaux[1:]).upper()
         return prenom, nom
     return identifiant.capitalize(), ""
+
+
+def afficher_resume_lmra_detaille(resume_str):
+    """Affiche clairement point par point les réponses NON (A/B) et OUI (C) justifiées par l'élève."""
+    blocs = str(resume_str or "").split(" | ")
+    for bloc in blocs:
+        bloc = bloc.strip()
+        if not bloc:
+            continue
+        if "->" in bloc:
+            titre_groupe, contenu = bloc.split("->", 1)
+            st.markdown(f"**{titre_groupe.strip()} :**")
+            items = [x.strip() for x in contenu.split(" ; ") if x.strip()]
+            for item in items:
+                if " : " in item:
+                    q_part, j_part = item.split(" : ", 1)
+                    st.markdown(f"- **{q_part.strip()}** → *{j_part.strip()}*")
+                else:
+                    st.markdown(f"- {item}")
+        else:
+            st.markdown(f"- ✅ *{bloc}*")
 
 
 def nettoyer_pdf(texte):
@@ -276,10 +297,21 @@ def generer_pdf_lmra(item):
     pdf.ln(3)
 
     pdf.set_text_color(30, 30, 30)
-    pdf.set_font("Helvetica", "", 9.5)
     for bloc in str(item.get("Resume_LMRA", "")).split(" | "):
-        pdf.multi_cell(0, 5.5, nettoyer_pdf(f"- {bloc}"), border=1)
-        pdf.ln(1.5)
+        bloc = bloc.strip()
+        if "->" in bloc:
+            titre_g, contenu_g = bloc.split("->", 1)
+            pdf.set_font("Helvetica", "B", 9.5)
+            pdf.cell(0, 6, nettoyer_pdf(f"{titre_g.strip()} :"), ln=True)
+            pdf.set_font("Helvetica", "", 9)
+            for sous_item in [x.strip() for x in contenu_g.split(" ; ") if x.strip()]:
+                pdf.multi_cell(0, 5.2, nettoyer_pdf(f"   - {sous_item}"), border=1)
+                pdf.ln(1)
+            pdf.ln(1.5)
+        else:
+            pdf.set_font("Helvetica", "", 9.5)
+            pdf.multi_cell(0, 5.5, nettoyer_pdf(f"- {bloc}"), border=1)
+            pdf.ln(1.5)
 
     pdf.ln(3)
 
@@ -874,7 +906,7 @@ elif menu == "⚡ 8 Règles d'Or (Exercice)":
                                 </div>
                                 """, unsafe_allow_html=True)
                             with col_sol:
-                                st.markdown("<div class='volta-badge-label' style='color:#2e7d32;'>✅ Bonne réponse attendue à l'étape {0} :</div>".format(regle_ok['num']), unsafe_allow_html=True)
+                                st.markdown(f"<div class='volta-badge-label' style='color:#2e7d32;'>✅ Bonne réponse attendue à l'étape {regle_ok['num']} :</div>", unsafe_allow_html=True)
                                 st.markdown(f"""
                                 <div class="volta-card-right">
                                     <div>{regle_ok['svg']}</div>
@@ -963,9 +995,8 @@ elif menu == "📄 Mes résultats & PDF":
                         )
 
                     st.divider()
-                    st.markdown("**Détail de mon analyse LMRA :**")
-                    for b in str(ex_sel.get("Resume_LMRA", "")).split(" | "):
-                        st.write(f"- {b}")
+                    st.markdown("**Détail de mon analyse LMRA (anomalies & risques relevés) :**")
+                    afficher_resume_lmra_detaille(ex_sel.get("Resume_LMRA", ""))
 
                     if ex_sel.get("Commentaire_Prof"):
                         st.info(f"**💬 Retour de Mr Piret :** {ex_sel.get('Commentaire_Prof')}")
@@ -1157,8 +1188,7 @@ elif menu == "🔐 Correction Professeur":
                                     key=f"pdf_prof_{ex_f.get('ID_LMRA', '')}",
                                     use_container_width=True
                                 )
-                                for bloc in str(ex_f.get("Resume_LMRA", "")).split(" | "):
-                                    st.write(f"- {bloc}")
+                                afficher_resume_lmra_detaille(ex_f.get("Resume_LMRA", ""))
                                 if ex_f.get("Commentaire_Prof"):
                                     st.caption(f"💬 Commentaire prof : {ex_f.get('Commentaire_Prof')}")
 
@@ -1184,8 +1214,7 @@ elif menu == "🔐 Correction Professeur":
                 with st.container(border=True):
                     st.markdown(f"### {ex['ID_LMRA']} — {p} {n} (`{ex['Email_Eleve']}` • {ex['Classe']})")
                     st.caption(f"Poste : {ex['Poste_Exercice']} • Soumis le {ex['Date_Heure']}")
-                    for b in str(ex.get("Resume_LMRA", "")).split(" | "):
-                        st.write(f"- {b}")
+                    afficher_resume_lmra_detaille(ex.get("Resume_LMRA", ""))
 
                     comm = st.text_input(
                         "Commentaire pédagogique (pièges trouvés ou manqués) :",

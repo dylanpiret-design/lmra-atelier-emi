@@ -247,9 +247,10 @@ if menu == "📝 Réaliser une LMRA (Élève)":
         c1, c2, c3 = st.columns([2, 1, 2])
         email_eleve = c1.text_input("E-mail Chromebook (prenom.nom@...)", placeholder="martin.dupont@ecole.be")
         classe = c2.selectbox("Classe", ["6TQ", "5TQ", "4TQ", "3TQ"])
-        poste_exercice = c3.selectbox(
+    poste_exercice = c3.selectbox(
             "Poste / Situation de travail",
             [
+                "Exercice LMRA",
                 "Course de canards (UAA5)",
                 "Câblage armoire électrique (UAA1/UAA2)",
                 "Installation pneumatique / électropneumatique",

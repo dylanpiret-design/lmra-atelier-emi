@@ -277,7 +277,7 @@ def generer_pdf_lmra(item):
     return bytes(pdf.output())
 
 
-def generer_pdf_regles_or(email_eleve, classe, score, ordre_propose):
+def generer_pdf_regles_or(email_eleve, classe, score, ordre_propose, date_str=None):
     """Génère le récapitulatif PDF A4 de l'exercice des 8 Règles d'Or."""
     pdf = FPDF()
     pdf.add_page()
@@ -285,6 +285,7 @@ def generer_pdf_regles_or(email_eleve, classe, score, ordre_propose):
 
     prenom, nom = extraire_identite_email(email_eleve)
     nom_complet = f"{prenom} {nom}".strip()
+    date_aff = date_str or datetime.now().strftime("%d/%m/%Y %H:%M")
 
     pdf.set_fill_color(27, 54, 93)
     pdf.set_text_color(255, 255, 255)
@@ -297,7 +298,7 @@ def generer_pdf_regles_or(email_eleve, classe, score, ordre_propose):
     pdf.set_text_color(30, 30, 30)
     pdf.set_font("Helvetica", "B", 9.5)
     pdf.cell(95, 6, nettoyer_pdf(f"Eleve : {nom_complet} ({classe})"))
-    pdf.cell(0, 6, nettoyer_pdf(f"Date : {datetime.now().strftime('%d/%m/%Y %H:%M')}  |  Score : {score}/8"), ln=True)
+    pdf.cell(0, 6, nettoyer_pdf(f"Date : {date_aff}  |  Score : {score}/8"), ln=True)
     pdf.ln(3)
 
     pdf.set_text_color(27, 54, 93)
@@ -677,7 +678,6 @@ elif menu == "⚡ 8 Règles d'Or (Exercice)":
             </div>
             """, unsafe_allow_html=True)
 
-    # Grille de classement dynamique (les règles déjà choisies disparaissent des autres menus)
     with st.container(border=True):
         st.subheader("3. Classez les 8 règles de la première à la dernière étape")
         tous_titres = [c["titre"] for c in st.session_state.cartes_melangees]
@@ -786,63 +786,128 @@ elif menu == "⚡ 8 Règles d'Or (Exercice)":
                 )
 
 # ==============================================================================
-# VUE 3 : RÉSULTATS ÉLÈVES & TÉLÉCHARGEMENT PDF (LMRA)
+# VUE 3 : HISTORIQUE PERSONNEL ÉLÈVE (LMRA + 8 RÈGLES D'OR) & TÉLÉCHARGEMENT PDF
 # ==============================================================================
 elif menu == "📄 Mes résultats & PDF":
     h1, h2 = st.columns([5, 1])
-    h1.header("📄 Suivi des entraînements LMRA & Export PDF")
+    h1.header("📄 Mon espace personnel : Résultats & Fiches PDF")
     if h2.button("🔄 Actualiser", use_container_width=True):
         st.cache_data.clear()
         st.rerun()
 
-    if not exercices_lmra:
-        st.info("Aucun entraînement LMRA enregistré pour le moment.")
+    email_filtre = st.text_input(
+        "Entrez votre adresse e-mail Chromebook pour afficher vos exercices :",
+        placeholder="martin.dupont@ecole.be"
+    ).strip().lower()
+
+    if not email_filtre or "@" not in email_filtre:
+        st.info("👆 Saisissez votre adresse e-mail scolaire ci-dessus pour consulter uniquement votre historique personnel (LMRA et 8 Règles d'Or).")
     else:
-        options = []
-        for ex in exercices_lmra:
-            p, n = extraire_identite_email(ex.get("Email_Eleve", ""))
-            nom_aff = f"{p} {n}".strip() if n else ex.get("Email_Eleve", "")
-            options.append(f"{ex.get('ID_LMRA', '')} — {nom_aff} ({ex.get('Classe', '')}) • {ex.get('Poste_Exercice', '')} [{ex.get('Statut', '')}]")
+        p_el, n_el = extraire_identite_email(email_filtre)
+        st.caption(f"👤 Dossier de **{p_el} {n_el}**")
 
-        idx_sel = st.selectbox(
-            "Sélectionnez votre fiche LMRA :",
-            range(len(options)),
-            index=len(options) - 1,
-            format_func=lambda i: options[i]
-        )
-        ex_sel = exercices_lmra[idx_sel]
-        p_sel, n_sel = extraire_identite_email(ex_sel.get("Email_Eleve", ""))
+        mes_lmra = [ex for ex in exercices_lmra if str(ex.get("Email_Eleve", "")).strip().lower() == email_filtre]
+        tous_ro = charger_regles_or(mode_gsheet)
+        mes_ro = [r for r in tous_ro if str(r.get("Email_Eleve", "")).strip().lower() == email_filtre]
 
-        with st.container(border=True):
-            col_info, col_pdf = st.columns([3, 1])
-            with col_info:
-                st.markdown(f"### {ex_sel.get('ID_LMRA', '')} • {p_sel} {n_sel} ({ex_sel.get('Classe', '')})")
-                st.write(f"**Poste :** {ex_sel.get('Poste_Exercice', '')}  |  **Date :** {ex_sel.get('Date_Heure', '')}  |  **Statut :** {ex_sel.get('Statut', '')}")
-            with col_pdf:
-                pdf_data = generer_pdf_lmra(ex_sel)
-                fname = f"{ex_sel.get('ID_LMRA', 'LMRA')}_{n_sel}_{p_sel}.pdf".replace(" ", "_")
-                st.download_button(
-                    "📄 Télécharger PDF",
-                    data=pdf_data,
-                    file_name=fname,
-                    mime="application/pdf",
-                    type="primary",
-                    use_container_width=True
+        tab_lmra, tab_ro = st.tabs([
+            f"🛡️ Mes entraînements LMRA ({len(mes_lmra)})",
+            f"⚡ Mes exercices 8 Règles d'Or ({len(mes_ro)})"
+        ])
+
+        with tab_lmra:
+            if not mes_lmra:
+                st.info("Aucune LMRA enregistrée avec cette adresse e-mail.")
+            else:
+                options = [
+                    f"{ex.get('ID_LMRA', '')} • {ex.get('Date_Heure', '')} • {ex.get('Poste_Exercice', '')} [{ex.get('Statut', '')}]"
+                    for ex in mes_lmra
+                ]
+                idx_sel = st.selectbox(
+                    "Sélectionnez votre fiche LMRA :",
+                    range(len(options)),
+                    index=len(options) - 1,
+                    format_func=lambda i: options[i]
                 )
+                ex_sel = mes_lmra[idx_sel]
 
-            st.divider()
-            st.markdown("**Détail de l'analyse LMRA :**")
-            for b in str(ex_sel.get("Resume_LMRA", "")).split(" | "):
-                st.write(f"- {b}")
+                with st.container(border=True):
+                    col_info, col_pdf = st.columns([3, 1])
+                    with col_info:
+                        st.markdown(f"### {ex_sel.get('ID_LMRA', '')} • {ex_sel.get('Poste_Exercice', '')}")
+                        st.write(f"**Classe :** {ex_sel.get('Classe', '')}  |  **Date :** {ex_sel.get('Date_Heure', '')}  |  **Statut :** {ex_sel.get('Statut', '')}")
+                    with col_pdf:
+                        pdf_data = generer_pdf_lmra(ex_sel)
+                        fname = f"{ex_sel.get('ID_LMRA', 'LMRA')}_{n_el}_{p_el}.pdf".replace(" ", "_")
+                        st.download_button(
+                            "📄 Télécharger PDF",
+                            data=pdf_data,
+                            file_name=fname,
+                            mime="application/pdf",
+                            type="primary",
+                            use_container_width=True
+                        )
 
-            if ex_sel.get("Commentaire_Prof"):
-                st.info(f"**💬 Retour de Mr Piret :** {ex_sel.get('Commentaire_Prof')}")
+                    st.divider()
+                    st.markdown("**Détail de mon analyse LMRA :**")
+                    for b in str(ex_sel.get("Resume_LMRA", "")).split(" | "):
+                        st.write(f"- {b}")
+
+                    if ex_sel.get("Commentaire_Prof"):
+                        st.info(f"**💬 Retour de Mr Piret :** {ex_sel.get('Commentaire_Prof')}")
+
+        with tab_ro:
+            if not mes_ro:
+                st.info("Aucun exercice des 8 Règles d'Or enregistré avec cette adresse e-mail.")
+            else:
+                options_ro = [
+                    f"{r.get('ID_EX', '')} • {r.get('Date_Heure', '')} • Score : {r.get('Score', '')} [{r.get('Resultat', '')}]"
+                    for r in mes_ro
+                ]
+                idx_ro = st.selectbox(
+                    "Sélectionnez votre tentative :",
+                    range(len(options_ro)),
+                    index=len(options_ro) - 1,
+                    format_func=lambda i: options_ro[i]
+                )
+                ro_sel = mes_ro[idx_ro]
+
+                with st.container(border=True):
+                    c_ro1, c_ro2 = st.columns([3, 1])
+                    with c_ro1:
+                        st.markdown(f"### {ro_sel.get('ID_EX', '')} • Résultat : {ro_sel.get('Resultat', '')}")
+                        st.write(f"**Date :** {ro_sel.get('Date_Heure', '')}  |  **Classe :** {ro_sel.get('Classe', '')}")
+                    with c_ro2:
+                        ordre_list = [x.strip() for x in str(ro_sel.get("Ordre_Propose", "")).split("->")]
+                        score_num = str(ro_sel.get("Score", "0/8")).split("/")[0]
+                        pdf_ro_hist = generer_pdf_regles_or(
+                            email_filtre,
+                            ro_sel.get("Classe", ""),
+                            score_num,
+                            ordre_list,
+                            date_str=ro_sel.get("Date_Heure", "")
+                        )
+                        st.download_button(
+                            "📄 Télécharger PDF",
+                            data=pdf_ro_hist,
+                            file_name=f"{ro_sel.get('ID_EX', 'ReglesOr')}_{n_el}_{p_el}.pdf".replace(" ", "_"),
+                            mime="application/pdf",
+                            type="primary",
+                            use_container_width=True
+                        )
+
+                    st.divider()
+                    st.markdown("**Ordre que j'avais proposé :**")
+                    for num_etape, titre_prop in enumerate(str(ro_sel.get("Ordre_Propose", "")).split(" -> "), start=1):
+                        attendu = REGLES_OR_VOLTA[num_etape - 1]["titre"] if num_etape <= 8 else ""
+                        icone = "🟢" if titre_prop.strip() == attendu else "🔴"
+                        st.write(f"{icone} **Étape {num_etape} :** {titre_prop.strip()}")
 
 # ==============================================================================
-# VUE 4 : CORRECTION PROFESSEUR & CORRECTIF OFFICIEL DES 8 RÈGLES D'OR
+# VUE 4 : CORRECTION PROFESSEUR, FILTRE ÉLÈVE & CORRECTIF OFFICIEL 8 RÈGLES D'OR
 # ==============================================================================
 elif menu == "🔐 Correction Professeur":
-    st.header("🔐 Espace Professeur — Correction LMRA & Correctif 8 Règles d'Or")
+    st.header("🔐 Espace Professeur — Suivi Élèves, Correction LMRA & Correctif")
     pin = st.text_input("Code PIN Professeur", type="password")
 
     if pin == CODE_PIN_PROF:
@@ -853,6 +918,9 @@ elif menu == "🔐 Correction Professeur":
             st.rerun()
         b3.link_button("📊 Google Sheet", SHEET_URL, use_container_width=True)
 
+        hist_ro_prof = charger_regles_or(mode_gsheet)
+
+        # --- CORRECTIF OFFICIEL DES 8 RÈGLES D'OR ---
         with st.expander("📘 Correctif officiel & Justifications : Les 8 Règles d'Or VOLTA", expanded=False):
             st.markdown("""
             <style>
@@ -888,19 +956,77 @@ elif menu == "🔐 Correction Professeur":
                     st.write(regle["justification"])
                 st.divider()
 
-            st.subheader("📊 Historique des résultats élèves (8 Règles d'Or)")
-            hist_ro_prof = charger_regles_or(mode_gsheet)
-            if not hist_ro_prof:
-                st.info("Aucune tentative enregistrée pour les 8 Règles d'Or.")
-            else:
-                st.dataframe(pd.DataFrame(hist_ro_prof), use_container_width=True, hide_index=True)
+        # --- BARRE DE FILTRE PAR ÉLÈVE / CLASSE ---
+        with st.container(border=True):
+            st.subheader("🔍 Filtrer et vérifier un élève en particulier")
+            f1, f2 = st.columns([1, 2.5])
+            filtre_classe = f1.selectbox("Filtrer par classe", ["Toutes", "6TQ", "5TQ", "4TQ", "3TQ"], key="prof_f_classe")
+            recherche_eleve = f2.text_input(
+                "Rechercher un élève (nom, prénom ou e-mail) :",
+                placeholder="Ex: dupont ou martin.dupont@ecole.be",
+                key="prof_f_eleve"
+            ).strip().lower()
+
+            def match_prof(item):
+                if filtre_classe != "Toutes" and str(item.get("Classe", "")) != filtre_classe:
+                    return False
+                if recherche_eleve:
+                    em = str(item.get("Email_Eleve", "")).lower()
+                    p, n = extraire_identite_email(em)
+                    texte_recherche = f"{em} {p.lower()} {n.lower()}"
+                    if recherche_eleve not in texte_recherche:
+                        return False
+                return True
+
+            lmra_filtrees = [ex for ex in exercices_lmra if match_prof(ex)]
+            ro_filtrees = [r for r in hist_ro_prof if match_prof(r)]
+
+            if recherche_eleve or filtre_classe != "Toutes":
+                st.caption(f"Résultats filtrés : **{len(lmra_filtrees)} LMRA** et **{len(ro_filtrees)} exercice(s) 8 Règles d'Or**")
+                t_prof_lmra, t_prof_ro = st.tabs([
+                    f"🛡️ Historique LMRA ({len(lmra_filtrees)})",
+                    f"⚡ Historique 8 Règles d'Or ({len(ro_filtrees)})"
+                ])
+
+                with t_prof_lmra:
+                    if not lmra_filtrees:
+                        st.info("Aucune LMRA trouvée pour ce filtre.")
+                    else:
+                        for ex_f in reversed(lmra_filtrees):
+                            pf, nf = extraire_identite_email(ex_f.get("Email_Eleve", ""))
+                            with st.container(border=True):
+                                c_a, c_b = st.columns([4, 1])
+                                c_a.markdown(f"**{ex_f.get('ID_LMRA', '')}** — {pf} {nf} ({ex_f.get('Classe', '')}) • *{ex_f.get('Poste_Exercice', '')}* • **{ex_f.get('Statut', '')}**")
+                                pdf_f = generer_pdf_lmra(ex_f)
+                                c_b.download_button(
+                                    "📄 PDF",
+                                    data=pdf_f,
+                                    file_name=f"{ex_f.get('ID_LMRA', 'LMRA')}_{nf}_{pf}.pdf".replace(" ", "_"),
+                                    mime="application/pdf",
+                                    key=f"pdf_prof_{ex_f.get('ID_LMRA', '')}",
+                                    use_container_width=True
+                                )
+                                for bloc in str(ex_f.get("Resume_LMRA", "")).split(" | "):
+                                    st.write(f"- {bloc}")
+                                if ex_f.get("Commentaire_Prof"):
+                                    st.caption(f"💬 Commentaire prof : {ex_f.get('Commentaire_Prof')}")
+
+                with t_prof_ro:
+                    if not ro_filtrees:
+                        st.info("Aucune tentative 8 Règles d'Or trouvée pour ce filtre.")
+                    else:
+                        st.dataframe(pd.DataFrame(ro_filtrees), use_container_width=True, hide_index=True)
 
         st.divider()
 
-        st.subheader("🛡️ Entraînements LMRA en attente de correction")
-        en_attente = [ex for ex in exercices_lmra if "attente" in str(ex.get("Statut", ""))]
+        # --- CORRECTION DES LMRA EN ATTENTE ---
+        st.subheader("⏳ Entraînements LMRA en attente de correction")
+        en_attente = [
+            ex for ex in exercices_lmra
+            if "attente" in str(ex.get("Statut", "")) and match_prof(ex)
+        ]
         if not en_attente:
-            st.info("Aucune LMRA d'entraînement en attente de correction.")
+            st.info("Aucune LMRA d'entraînement en attente de correction pour ce filtre.")
         else:
             for idx, ex in enumerate(en_attente):
                 p, n = extraire_identite_email(ex.get("Email_Eleve", ""))

@@ -14,7 +14,7 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-CODE_PIN_PROF = "1234"  # <-- Modifiez votre code secret professeur ici
+CODE_PIN_PROF = "102"  # <-- Modifiez votre code secret professeur ici
 SPREADSHEET_ID = "17rnEFtNb-pNBKNJL7ffLsh8Yk-OQrYwXEEQ-L_bNt74"
 SHEET_URL = f"https://docs.google.com/spreadsheets/d/{SPREADSHEET_ID}/edit"
 

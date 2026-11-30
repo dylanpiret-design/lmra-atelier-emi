@@ -14,7 +14,7 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-CODE_PIN_PROF = "102"  # <-- Modifiez votre code secret professeur ici
+CODE_PIN_PROF = "1234"  # <-- Modifiez votre code secret professeur ici
 SPREADSHEET_ID = "17rnEFtNb-pNBKNJL7ffLsh8Yk-OQrYwXEEQ-L_bNt74"
 SHEET_URL = f"https://docs.google.com/spreadsheets/d/{SPREADSHEET_ID}/edit"
 
@@ -29,6 +29,30 @@ COLONNES_REGLES_OR = [
 ]
 
 # ==============================================================================
+# MÉMORISATION TRANSVERSALE DE L'IDENTITÉ ÉLÈVE (ENTRE ONGLETS & URL)
+# ==============================================================================
+CLASSES_DISPO = ["6TQ", "5TQ", "4TQ", "3TQ"]
+
+if "eleve_email" not in st.session_state:
+    param_url = st.query_params.get("eleve", "")
+    st.session_state["eleve_email"] = str(param_url).strip().lower() if param_url else ""
+
+if "eleve_classe" not in st.session_state:
+    param_cl = st.query_params.get("classe", "6TQ")
+    st.session_state["eleve_classe"] = param_cl if param_cl in CLASSES_DISPO else "6TQ"
+
+
+def sync_email(source_key):
+    val = st.session_state.get(source_key, "").strip().lower()
+    st.session_state["eleve_email"] = val
+
+
+def sync_classe(source_key):
+    val = st.session_state.get(source_key, "6TQ")
+    st.session_state["eleve_classe"] = val
+
+
+# ==============================================================================
 # DONNÉES & VISUELS SVG DES 8 RÈGLES D'OR (MODÈLE VOLTA)
 # ==============================================================================
 REGLES_OR_VOLTA = [
@@ -36,7 +60,7 @@ REGLES_OR_VOLTA = [
         "num": 1,
         "titre": "Préparer soigneusement les travaux",
         "justification": "Avant toute coupure, il faut analyser les plans/schémas, identifier le circuit exact à consigner, prévoir les EPI adaptés, l'outillage isolé et obtenir l'autorisation de travail (dossier OUT).",
-        "svg": """<svg viewBox="0 0 80 80" width="64" height="64">
+        "svg": """<svg viewBox="0 0 80 80" width="60" height="60">
             <rect x="4" y="4" width="72" height="72" rx="10" fill="#ffffff"/>
             <rect x="10" y="8" width="8" height="28" fill="#d32f2f"/>
             <rect x="10" y="36" width="8" height="36" fill="#2e7d32"/>
@@ -51,7 +75,7 @@ REGLES_OR_VOLTA = [
         "num": 2,
         "titre": "Séparer l'installation électrique",
         "justification": "Ouvrir l'organe de séparation (sectionneur, interrupteur-sectionneur ou disjoncteur débrochable) sur tous les conducteurs actifs afin d'isoler physiquement l'installation de toute source d'énergie.",
-        "svg": """<svg viewBox="0 0 80 80" width="64" height="64">
+        "svg": """<svg viewBox="0 0 80 80" width="60" height="60">
             <rect x="4" y="4" width="72" height="72" rx="10" fill="#ffffff"/>
             <rect x="10" y="8" width="8" height="24" fill="#d32f2f"/>
             <rect x="10" y="44" width="8" height="28" fill="#2e7d32"/>
@@ -65,7 +89,7 @@ REGLES_OR_VOLTA = [
         "num": 3,
         "titre": "Empêcher la réalimentation",
         "justification": "Verrouiller mécaniquement l'appareil de séparation en position ouverte à l'aide d'un cadenas personnel (consignation) et apposer une pancarte d'interdiction de manœuvrer pour éviter toute remise sous tension intempestive.",
-        "svg": """<svg viewBox="0 0 80 80" width="64" height="64">
+        "svg": """<svg viewBox="0 0 80 80" width="60" height="60">
             <rect x="4" y="4" width="72" height="72" rx="10" fill="#ffffff"/>
             <rect x="10" y="8" width="8" height="24" fill="#d32f2f"/>
             <rect x="10" y="44" width="8" height="28" fill="#2e7d32"/>
@@ -81,7 +105,7 @@ REGLES_OR_VOLTA = [
         "num": 4,
         "titre": "Contrôler l'absence de tension",
         "justification": "Vérifier l'absence de tension (VAT) au plus près du lieu de travail entre tous les conducteurs actifs et la terre avec un vérificateur normé (EN 61243-3), en testant l'appareil avant et après la mesure.",
-        "svg": """<svg viewBox="0 0 80 80" width="64" height="64">
+        "svg": """<svg viewBox="0 0 80 80" width="60" height="60">
             <rect x="4" y="4" width="72" height="72" rx="10" fill="#ffffff"/>
             <rect x="10" y="8" width="8" height="24" fill="#d32f2f"/>
             <rect x="10" y="44" width="8" height="28" fill="#2e7d32"/>
@@ -98,7 +122,7 @@ REGLES_OR_VOLTA = [
         "num": 5,
         "titre": "Mettre à la terre, décharger et mettre en court-circuit",
         "justification": "Uniquement APRÈS avoir vérifié l'absence de tension (étape 4), relier les conducteurs à la terre et entre eux pour évacuer les charges capacitives résiduelles et protéger l'intervenant contre tout retour de courant.",
-        "svg": """<svg viewBox="0 0 80 80" width="64" height="64">
+        "svg": """<svg viewBox="0 0 80 80" width="60" height="60">
             <rect x="4" y="4" width="72" height="72" rx="10" fill="#ffffff"/>
             <rect x="10" y="8" width="8" height="24" fill="#d32f2f"/>
             <rect x="10" y="44" width="8" height="28" fill="#2e7d32"/>
@@ -114,7 +138,7 @@ REGLES_OR_VOLTA = [
         "num": 6,
         "titre": "Baliser et/ou protéger l'installation électrique",
         "justification": "Délimiter matériellement la zone de travail (ruban rouge/blanc, cônes) et poser des écrans ou nappes isolantes sur les parties voisines restées sous tension afin d'éviter tout contact accidentel.",
-        "svg": """<svg viewBox="0 0 80 80" width="64" height="64">
+        "svg": """<svg viewBox="0 0 80 80" width="60" height="60">
             <rect x="4" y="4" width="72" height="72" rx="10" fill="#ffffff"/>
             <rect x="10" y="8" width="8" height="24" fill="#d32f2f"/>
             <rect x="10" y="44" width="8" height="28" fill="#2e7d32"/>
@@ -130,7 +154,7 @@ REGLES_OR_VOLTA = [
         "num": 7,
         "titre": "Mettre l'installation électrique à disposition",
         "justification": "Une fois les travaux terminés, vérifier que tout est en ordre (outillage rangé, protections remontées, mises à la terre et balisages retirés) et prévenir tous les intervenants que l'installation est prête à être remise sous tension (plus personne ne peut y travailler).",
-        "svg": """<svg viewBox="0 0 80 80" width="64" height="64">
+        "svg": """<svg viewBox="0 0 80 80" width="60" height="60">
             <rect x="4" y="4" width="72" height="72" rx="10" fill="#ffffff"/>
             <rect x="10" y="8" width="8" height="24" fill="#d32f2f"/>
             <rect x="10" y="44" width="8" height="28" fill="#2e7d32"/>
@@ -148,7 +172,7 @@ REGLES_OR_VOLTA = [
         "num": 8,
         "titre": "Mettre sous tension",
         "justification": "En toute fin d'intervention, après retrait de l'outillage, des personnes, des mises à la terre et du balisage (ordre inverse), déconsigner l'installation et refermer l'organe de coupure pour remettre sous tension (dossier IN).",
-        "svg": """<svg viewBox="0 0 80 80" width="64" height="64">
+        "svg": """<svg viewBox="0 0 80 80" width="60" height="60">
             <rect x="4" y="4" width="72" height="72" rx="10" fill="#ffffff"/>
             <rect x="10" y="8" width="8" height="36" fill="#d32f2f"/>
             <rect x="10" y="44" width="8" height="28" fill="#2e7d32"/>
@@ -159,6 +183,8 @@ REGLES_OR_VOLTA = [
         </svg>"""
     }
 ]
+
+MAP_REGLES_PAR_TITRE = {r["titre"]: r for r in REGLES_OR_VOLTA}
 
 # ==============================================================================
 # UTILITAIRES : IDENTITÉ & EXPORTS PDF
@@ -459,6 +485,11 @@ with st.sidebar:
         st.success("🟢 Connecté à Google Sheets (Dédié)")
     else:
         st.info("🟡 Mode démonstration local")
+
+    if st.session_state["eleve_email"] and "@" in st.session_state["eleve_email"]:
+        p_sb, n_sb = extraire_identite_email(st.session_state["eleve_email"])
+        st.info(f"👤 Élève connecté :\n**{p_sb} {n_sb}** ({st.session_state['eleve_classe']})")
+
     st.divider()
 
     menu = st.radio(
@@ -481,8 +512,22 @@ if menu == "📝 Réaliser une LMRA (Élève)":
     with st.container(border=True):
         st.subheader("1. Identification de l'exercice")
         c1, c2, c3 = st.columns([2, 1, 2])
-        email_eleve = c1.text_input("E-mail Chromebook (prenom.nom@...)", placeholder="martin.dupont@ecole.be")
-        classe = c2.selectbox("Classe", ["6TQ", "5TQ", "4TQ", "3TQ"])
+        email_eleve = c1.text_input(
+            "E-mail Chromebook (prenom.nom@...)",
+            value=st.session_state["eleve_email"],
+            placeholder="martin.dupont@ecole.be",
+            key="input_email_lmra",
+            on_change=sync_email,
+            args=("input_email_lmra",)
+        )
+        classe = c2.selectbox(
+            "Classe",
+            CLASSES_DISPO,
+            index=CLASSES_DISPO.index(st.session_state["eleve_classe"]),
+            key="input_classe_lmra",
+            on_change=sync_classe,
+            args=("input_classe_lmra",)
+        )
         poste_exercice = c3.selectbox(
             "Poste / Situation de travail",
             [
@@ -498,7 +543,7 @@ if menu == "📝 Réaliser une LMRA (Élève)":
         if email_eleve and "@" in email_eleve:
             p, n = extraire_identite_email(email_eleve)
             if n:
-                st.caption(f"👤 Élève identifié : **{p} {n}**")
+                st.caption(f"👤 Élève identifié : **{p} {n}** (e-mail mémorisé pour les autres exercices)")
 
     with st.container(border=True):
         st.subheader("2. Questionnaire LMRA (VOLTA)")
@@ -583,6 +628,8 @@ if menu == "📝 Réaliser une LMRA (Élève)":
             if not email_eleve or "@" not in email_eleve:
                 st.warning("Veuillez entrer votre adresse e-mail scolaire valide en haut de la page.")
             else:
+                st.session_state["eleve_email"] = email_eleve.strip().lower()
+                st.session_state["eleve_classe"] = classe
                 st.cache_data.clear()
                 liste_fraiche, _ = charger_exercices()
                 nums = []
@@ -610,13 +657,13 @@ if menu == "📝 Réaliser une LMRA (Élève)":
                     "Commentaire_Prof": ""
                 }
                 enregistrer_exercice(nouvel_ex, mode_gsheet)
-                st.success(f"✅ Exercice **{nouvel_id}** transmis à Mr Piret ! Consultez l'onglet **📄 Mes résultats & PDF** après sa correction.")
+                st.success(f"✅ Exercice **{nouvel_id}** transmis à Mr Piret ! Vous pouvez maintenant passer directement aux **⚡ 8 Règles d'Or** ou consulter **📄 Mes résultats & PDF**.")
 
         if not tout_rempli:
             st.caption("ℹ️ Complétez toutes les lignes A, B et C (ainsi que les justifications demandées) pour activer l'envoi.")
 
 # ==============================================================================
-# VUE 2 : EXERCICE DES 8 RÈGLES D'OR VOLTA (MENUS ÉLIMINATOIRES DYNAMIQUES)
+# VUE 2 : EXERCICE DES 8 RÈGLES D'OR VOLTA (CORRECTION VISUELLE CÔTE À CÔTE)
 # ==============================================================================
 elif menu == "⚡ 8 Règles d'Or (Exercice)":
     st.header("⚡ Les Huit Règles d'Or (VOLTA) — Remise dans l'ordre chronologique")
@@ -629,19 +676,50 @@ elif menu == "⚡ 8 Règles d'Or (Exercice)":
         border-top: 6px solid #1a237e;
         border-bottom: 6px solid #b3e5fc;
         border-radius: 18px 4px 18px 4px;
-        padding: 12px;
+        padding: 10px 12px;
         display: flex;
         align-items: center;
         gap: 12px;
-        margin-bottom: 10px;
+        margin-bottom: 8px;
         box-shadow: 0 2px 6px rgba(0,0,0,0.12);
-        min-height: 92px;
+        min-height: 86px;
+    }
+    .volta-card-wrong {
+        background: linear-gradient(135deg, #c62828 0%, #e53935 100%);
+        border-top: 6px solid #7f0000;
+        border-bottom: 6px solid #ffcdd2;
+        border-radius: 18px 4px 18px 4px;
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+        min-height: 86px;
+    }
+    .volta-card-right {
+        background: linear-gradient(135deg, #2e7d32 0%, #43a047 100%);
+        border-top: 6px solid #1b5e20;
+        border-bottom: 6px solid #c8e6c9;
+        border-radius: 18px 4px 18px 4px;
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+        min-height: 86px;
     }
     .volta-title {
         color: #ffffff;
         font-weight: 700;
-        font-size: 0.96rem;
+        font-size: 0.94rem;
         line-height: 1.25;
+    }
+    .volta-badge-label {
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 4px;
     }
     </style>
     """, unsafe_allow_html=True)
@@ -654,8 +732,22 @@ elif menu == "⚡ 8 Règles d'Or (Exercice)":
     with st.container(border=True):
         st.subheader("1. Identification de l'élève")
         col_e1, col_e2, col_e3 = st.columns([2, 1, 1])
-        email_ro = col_e1.text_input("E-mail Chromebook (prenom.nom@...)", placeholder="martin.dupont@ecole.be", key="email_ro")
-        classe_ro = col_e2.selectbox("Classe", ["6TQ", "5TQ", "4TQ", "3TQ"], key="classe_ro")
+        email_ro = col_e1.text_input(
+            "E-mail Chromebook (prenom.nom@...)",
+            value=st.session_state["eleve_email"],
+            placeholder="martin.dupont@ecole.be",
+            key="input_email_ro",
+            on_change=sync_email,
+            args=("input_email_ro",)
+        )
+        classe_ro = col_e2.selectbox(
+            "Classe",
+            CLASSES_DISPO,
+            index=CLASSES_DISPO.index(st.session_state["eleve_classe"]),
+            key="input_classe_ro",
+            on_change=sync_classe,
+            args=("input_classe_ro",)
+        )
         with col_e3:
             st.markdown("<br>", unsafe_allow_html=True)
             if st.button("🔀 Remélanger / Réinitialiser", use_container_width=True):
@@ -717,6 +809,8 @@ elif menu == "⚡ 8 Règles d'Or (Exercice)":
             if not email_ro or "@" not in email_ro:
                 st.warning("Veuillez d'abord renseigner votre adresse e-mail Chromebook en haut de la page.")
             else:
+                st.session_state["eleve_email"] = email_ro.strip().lower()
+                st.session_state["eleve_classe"] = classe_ro
                 score = 0
                 erreurs_liste = []
                 for idx, regle_attendue in enumerate(REGLES_OR_VOLTA):
@@ -751,28 +845,44 @@ elif menu == "⚡ 8 Règles d'Or (Exercice)":
                     st.balloons()
                     st.success("🎉 **SUPER ! Les 8 Règles d'Or VOLTA sont parfaitement dans l'ordre (8/8) !** Vous maîtrisez la procédure complète de consignation et déconsignation électrique.")
                 else:
-                    st.error(f"❌ **Score : {score}/8** — Il y a {8 - score} erreur(s) dans votre ordre chronologique. Étudiez attentivement la correction détaillée ci-dessous :")
+                    st.error(f"❌ **Score : {score}/8** — Il y a {8 - score} erreur(s) dans votre ordre chronologique. Comparez ci-dessous **votre choix** et **la bonne réponse** :")
 
-                st.subheader("📘 Solution officielle VOLTA et justifications détaillées")
+                st.subheader("📘 Comparaison détaillée et justifications officielles")
                 for idx, regle_ok in enumerate(REGLES_OR_VOLTA):
                     propose_eleve = selections_eleve[idx]
+                    carte_eleve = MAP_REGLES_PAR_TITRE.get(propose_eleve, regle_ok)
                     est_juste = (propose_eleve == regle_ok["titre"])
+
                     with st.container(border=True):
-                        c_vis, c_txt = st.columns([1.8, 4.2])
-                        with c_vis:
+                        if est_juste:
+                            st.markdown(f"### 🟢 Étape {regle_ok['num']} : CORRECT")
                             st.markdown(f"""
-                            <div class="volta-card" style="margin-bottom:0;">
+                            <div class="volta-card-right">
                                 <div>{regle_ok['svg']}</div>
-                                <div class="volta-title">{regle_ok['num']}. {regle_ok['titre']}</div>
+                                <div class="volta-title">Étape {regle_ok['num']} : {regle_ok['titre']}</div>
                             </div>
                             """, unsafe_allow_html=True)
-                        with c_txt:
-                            if est_juste:
-                                st.markdown(f"🟢 **Étape {regle_ok['num']} : CORRECT** — *{regle_ok['titre']}*")
-                            else:
-                                st.markdown(f"🔴 **Étape {regle_ok['num']} : ERREUR** — Vous avez placé : ~~*{propose_eleve}*~~")
-                                st.markdown(f"👉 **Bonne règle attendue :** **{regle_ok['titre']}**")
-                            st.info(f"💡 **Justification :** {regle_ok['justification']}")
+                        else:
+                            st.markdown(f"### 🔴 Étape {regle_ok['num']} : ERREUR")
+                            col_err, col_sol = st.columns(2)
+                            with col_err:
+                                st.markdown("<div class='volta-badge-label' style='color:#c62828;'>❌ Votre réponse (carte placée ici) :</div>", unsafe_allow_html=True)
+                                st.markdown(f"""
+                                <div class="volta-card-wrong">
+                                    <div>{carte_eleve['svg']}</div>
+                                    <div class="volta-title">{carte_eleve['titre']}</div>
+                                </div>
+                                """, unsafe_allow_html=True)
+                            with col_sol:
+                                st.markdown("<div class='volta-badge-label' style='color:#2e7d32;'>✅ Bonne réponse attendue à l'étape {0} :</div>".format(regle_ok['num']), unsafe_allow_html=True)
+                                st.markdown(f"""
+                                <div class="volta-card-right">
+                                    <div>{regle_ok['svg']}</div>
+                                    <div class="volta-title">{regle_ok['num']}. {regle_ok['titre']}</div>
+                                </div>
+                                """, unsafe_allow_html=True)
+
+                        st.info(f"💡 **Justification :** {regle_ok['justification']}")
 
                 pdf_ro = generer_pdf_regles_or(email_ro, classe_ro, score, selections_eleve)
                 p_ro, n_ro = extraire_identite_email(email_ro)
@@ -797,7 +907,11 @@ elif menu == "📄 Mes résultats & PDF":
 
     email_filtre = st.text_input(
         "Entrez votre adresse e-mail Chromebook pour afficher vos exercices :",
-        placeholder="martin.dupont@ecole.be"
+        value=st.session_state["eleve_email"],
+        placeholder="martin.dupont@ecole.be",
+        key="input_email_histo",
+        on_change=sync_email,
+        args=("input_email_histo",)
     ).strip().lower()
 
     if not email_filtre or "@" not in email_filtre:
@@ -904,7 +1018,7 @@ elif menu == "📄 Mes résultats & PDF":
                         st.write(f"{icone} **Étape {num_etape} :** {titre_prop.strip()}")
 
 # ==============================================================================
-# VUE 4 : CORRECTION PROFESSEUR, FILTRE ÉLÈVE & CORRECTIF OFFICIEL 8 RÈGLES D'OR
+# VUE 4 : CORRECTION PROFESSEUR, GRILLE LMRA SIMPLIFIÉE & CORRECTIF 8 RÈGLES
 # ==============================================================================
 elif menu == "🔐 Correction Professeur":
     st.header("🔐 Espace Professeur — Suivi Élèves, Correction LMRA & Correctif")
@@ -920,7 +1034,44 @@ elif menu == "🔐 Correction Professeur":
 
         hist_ro_prof = charger_regles_or(mode_gsheet)
 
-        # --- CORRECTIF OFFICIEL DES 8 RÈGLES D'OR ---
+        # --- ENCART 1 : AIDE-MÉMOIRE SIMPLIFIÉ DES 21 POINTS LMRA (VOLTA) ---
+        with st.expander("📋 Grille de référence LMRA (Les 21 points A, B, C en bref — Aide-mémoire pièges)", expanded=False):
+            g_col1, g_col2, g_col3 = st.columns(3)
+            with g_col1:
+                st.markdown("**A. Connaissances (Attendu : OUI)**")
+                st.markdown("""
+                1. Connaître sa tâche
+                2. Savoir quels **EPI** porter
+                3. Connaître **instructions / TRA / permis**
+                4. Endroit de travail connu
+                5. Connaître **douches, extincteurs, rassemblement, évacuation**
+                """)
+            with g_col2:
+                st.markdown("**B. Conditions sécurité (Attendu : OUI)**")
+                st.markdown("""
+                1. Lieu de travail **rangé**
+                2. **EPI** suffisants / en bon état
+                3. Conditions climatiques adaptées
+                4. **Bons équipements** de travail
+                5. **Outil en bon état** (isolé/non abîmé)
+                6. Lieu suffisamment **éclairé**
+                7. Installation **sécurisée / consignée**
+                8. Zone de travail **délimitée / balisée**
+                """)
+            with g_col3:
+                st.markdown("**C. Risques présents (Attendu : NON)**")
+                st.markdown("""
+                1. Danger de **trébuchement** (câbles/objets au sol)
+                2. Danger de **chute d'objet**
+                3. Danger de **chute en hauteur**
+                4. Risque d'**électrocution** (fil dénudé/coffret ouvert)
+                5. Risque d'**explosion** (ATEX/solvants)
+                6. **Substances dangereuses** (produits/étiquettes)
+                7. Risque de **se faire mal / se cogner**
+                8. Danger pour l'**environnement** (fuites/déchets)
+                """)
+
+        # --- ENCART 2 : CORRECTIF OFFICIEL DES 8 RÈGLES D'OR ---
         with st.expander("📘 Correctif officiel & Justifications : Les 8 Règles d'Or VOLTA", expanded=False):
             st.markdown("""
             <style>

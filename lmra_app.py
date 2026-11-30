@@ -129,7 +129,7 @@ REGLES_OR_VOLTA = [
     {
         "num": 7,
         "titre": "Mettre l'installation électrique à disposition",
-        "justification": "Une fois l'ensemble des mesures de consignation achevé (étapes 1 à 6), le chargé de consignation délivre l'attestation de consignation et autorise officiellement le début des travaux sur la zone sécurisée.",
+        "justification": "Une fois les travaux terminés, vérifier que tout est en ordre (outillage rangé, protections remontées, mises à la terre et balisages retirés) et prévenir tous les intervenants que l'installation est prête à être remise sous tension (plus personne ne peut y travailler).",
         "svg": """<svg viewBox="0 0 80 80" width="64" height="64">
             <rect x="4" y="4" width="72" height="72" rx="10" fill="#ffffff"/>
             <rect x="10" y="8" width="8" height="24" fill="#d32f2f"/>

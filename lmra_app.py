@@ -611,13 +611,12 @@ if menu == "📝 Réaliser une LMRA (Élève)":
             st.caption("ℹ️ Complétez toutes les lignes A, B et C (ainsi que les justifications demandées) pour activer l'envoi.")
 
 # ==============================================================================
-# VUE 2 : EXERCICE DES 8 RÈGLES D'OR VOLTA (AVEC CORRECTION IMMÉDIATE)
+# VUE 2 : EXERCICE DES 8 RÈGLES D'OR VOLTA (MENUS ÉLIMINATOIRES DYNAMIQUES)
 # ==============================================================================
 elif menu == "⚡ 8 Règles d'Or (Exercice)":
     st.header("⚡ Les Huit Règles d'Or (VOLTA) — Remise dans l'ordre chronologique")
-    st.caption("Observez les 8 cartes de consignation électrique ci-dessous, puis replacez-les dans l'ordre chronologique exact (de l'étape 1 à l'étape 8).")
+    st.caption("Observez les 8 cartes de consignation électrique ci-dessous, puis replacez-les dans l'ordre chronologique exact (de l'étape 1 à l'étape 8). Chaque règle choisie disparaît automatiquement des menus suivants.")
 
-    # Style CSS fidèle aux cartes bleues arrondies VOLTA
     st.markdown("""
     <style>
     .volta-card {
@@ -642,7 +641,6 @@ elif menu == "⚡ 8 Règles d'Or (Exercice)":
     </style>
     """, unsafe_allow_html=True)
 
-    # Initialisation d'un mélange aléatoire stable pendant la tentative
     if "cartes_melangees" not in st.session_state:
         copie = list(REGLES_OR_VOLTA)
         random.shuffle(copie)
@@ -655,16 +653,14 @@ elif menu == "⚡ 8 Règles d'Or (Exercice)":
         classe_ro = col_e2.selectbox("Classe", ["6TQ", "5TQ", "4TQ", "3TQ"], key="classe_ro")
         with col_e3:
             st.markdown("<br>", unsafe_allow_html=True)
-            if st.button("🔀 Remélanger les cartes", use_container_width=True):
+            if st.button("🔀 Remélanger / Réinitialiser", use_container_width=True):
                 copie = list(REGLES_OR_VOLTA)
                 random.shuffle(copie)
                 st.session_state.cartes_melangees = copie
                 for i in range(1, 9):
-                    if f"choix_etape_{i}" in st.session_state:
-                        del st.session_state[f"choix_etape_{i}"]
+                    st.session_state[f"choix_etape_{i}"] = "-- Sélectionnez une règle --"
                 st.rerun()
 
-    # Affichage visuel des 8 cartes VOLTA mélangées (2 colonnes de 4 cartes)
     st.subheader("2. Cartes VOLTA à ordonner (en désordre)")
     c_left, c_right = st.columns(2)
     for idx, carte in enumerate(st.session_state.cartes_melangees):
@@ -677,30 +673,43 @@ elif menu == "⚡ 8 Règles d'Or (Exercice)":
             </div>
             """, unsafe_allow_html=True)
 
-    # Grille de classement de l'étape 1 à l'étape 8
+    # Grille de classement dynamique (les règles déjà choisies disparaissent des autres menus)
     with st.container(border=True):
         st.subheader("3. Classez les 8 règles de la première à la dernière étape")
-        options_titres = ["-- Sélectionnez une règle --"] + [c["titre"] for c in st.session_state.cartes_melangees]
+        tous_titres = [c["titre"] for c in st.session_state.cartes_melangees]
+
+        for etape in range(1, 9):
+            if f"choix_etape_{etape}" not in st.session_state:
+                st.session_state[f"choix_etape_{etape}"] = "-- Sélectionnez une règle --"
+
+        regles_deja_prises = {
+            st.session_state[f"choix_etape_{e}"]
+            for e in range(1, 9)
+            if st.session_state[f"choix_etape_{e}"] != "-- Sélectionnez une règle --"
+        }
 
         selections_eleve = []
         col_s1, col_s2 = st.columns(2)
         for etape in range(1, 9):
             col_cible = col_s1 if etape <= 4 else col_s2
+            valeur_actuelle = st.session_state[f"choix_etape_{etape}"]
+
+            options_dispo = ["-- Sélectionnez une règle --"] + [
+                t for t in tous_titres
+                if t == valeur_actuelle or t not in regles_deja_prises
+            ]
+
             with col_cible:
                 choix = st.selectbox(
                     f"Étape {etape} :",
-                    options_titres,
+                    options_dispo,
                     key=f"choix_etape_{etape}"
                 )
                 selections_eleve.append(choix)
 
         toutes_choisies = all(s != "-- Sélectionnez une règle --" for s in selections_eleve)
-        doublons = len(set(s for s in selections_eleve if s != "-- Sélectionnez une règle --")) < len([s for s in selections_eleve if s != "-- Sélectionnez une règle --"])
 
-        if doublons:
-            st.warning("⚠️ Attention : vous avez sélectionné deux fois la même règle. Chaque étape doit correspondre à une règle unique.")
-
-        if st.button("✅ Vérifier mon classement (Correction immédiate)", type="primary", use_container_width=True, disabled=(not toutes_choisies or doublons)):
+        if st.button("✅ Vérifier mon classement (Correction immédiate)", type="primary", use_container_width=True, disabled=not toutes_choisies):
             if not email_ro or "@" not in email_ro:
                 st.warning("Veuillez d'abord renseigner votre adresse e-mail Chromebook en haut de la page.")
             else:
@@ -712,7 +721,6 @@ elif menu == "⚡ 8 Règles d'Or (Exercice)":
                     else:
                         erreurs_liste.append(f"Étape {idx+1} : choisi '{selections_eleve[idx]}' au lieu de '{regle_attendue['titre']}'")
 
-                # Enregistrement dans Google Sheets (onglet Regles_Or)
                 st.cache_data.clear()
                 hist_ro = charger_regles_or(mode_gsheet)
                 nums_ro = []
@@ -741,7 +749,6 @@ elif menu == "⚡ 8 Règles d'Or (Exercice)":
                 else:
                     st.error(f"❌ **Score : {score}/8** — Il y a {8 - score} erreur(s) dans votre ordre chronologique. Étudiez attentivement la correction détaillée ci-dessous :")
 
-                # Affichage de la correction complète avec cartes VOLTA et justifications
                 st.subheader("📘 Solution officielle VOLTA et justifications détaillées")
                 for idx, regle_ok in enumerate(REGLES_OR_VOLTA):
                     propose_eleve = selections_eleve[idx]
@@ -842,7 +849,6 @@ elif menu == "🔐 Correction Professeur":
             st.rerun()
         b3.link_button("📊 Google Sheet", SHEET_URL, use_container_width=True)
 
-        # --- CORRECTIF OFFICIEL DES 8 RÈGLES D'OR (PROJETABLE EN CLASSE) ---
         with st.expander("📘 Correctif officiel & Justifications : Les 8 Règles d'Or VOLTA", expanded=False):
             st.markdown("""
             <style>
@@ -887,7 +893,6 @@ elif menu == "🔐 Correction Professeur":
 
         st.divider()
 
-        # --- CORRECTION DES LMRA EN ATTENTE ---
         st.subheader("🛡️ Entraînements LMRA en attente de correction")
         en_attente = [ex for ex in exercices_lmra if "attente" in str(ex.get("Statut", ""))]
         if not en_attente:

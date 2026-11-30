@@ -15,7 +15,7 @@ st.set_page_config(
 
 CODE_PIN_PROF = "1234"  # <-- Modifiez votre code secret professeur ici
 SPREADSHEET_ID = "COLLEZ_ICI_L_ID_DE_VOTRE_NOUVEAU_GOOGLE_SHEET"  # <-- ID du Sheet dédié
-SHEET_URL = f"https://docs.google.com/spreadsheets/d/{SPREADSHEET_ID}/edit"
+SHEET_URL = f"https://docs.google.com/spreadsheets/d/17rnEFtNb-pNBKNJL7ffLsh8Yk-OQrYwXEEQ-L_bNt74/edit"
 
 COLONNES_ENTRAINEMENT = [
     "ID_LMRA", "Date_Heure", "Email_Eleve", "Classe", "Poste_Exercice",
